@@ -1,0 +1,24 @@
+[package]
+name = "mostik-plugin-chat-backgrounds"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "A Mostik plugin: static and animated backgrounds for Telemost chats"
+
+[lib]
+# A WebAssembly module built with cargo build --release --target wasm32-unknown-unknown
+crate-type = ["cdylib"]
+
+[dependencies]
+mostik-plugin-api = { git = "https://github.com/mostik-dev/Mostik", features = ["guest"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Keep worktrees under .worktrees/ independent of the surrounding checkout.
+[workspace]
