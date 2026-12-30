@@ -79,6 +79,12 @@ impl Colours {
         self.of_mode(0.9, 1.38, 0.0)
     }
 
+    /// Light `want` over `ground` as strong as leaves room for the figures over it: they are to be faint on it and on all
+    /// of the ground at once, or Mostik leaves them out.
+    pub fn light(&self, want: Color, ground: &Ground) -> Color {
+        self.theme.faint(want, &ground.shades()).unwrap_or(ground.colors[0])
+    }
+
     /// Colours of a ground, as the theme takes them.
     pub fn sky(&self, colors: &[Color], angle: u16) -> Scene {
         Scene {

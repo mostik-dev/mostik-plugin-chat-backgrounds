@@ -222,11 +222,20 @@ fn campfire(s: &mut Scene, c: &Colours, sparks: bool) {
             lit(100.0, 1.0, 0.85, 0.55),
         ],
     );
+    // Over a picture it leaves room for what stands before it.
+    let glow = |want: Color| {
+        if s.figures.is_empty() {
+            want
+        } else {
+            c.light(want, &s.ground)
+        }
+    };
+    let (far, near) = (glow(c.dusk.mix(c.ember, 0.8)), glow(c.ember));
     // Their middles are at the edge of the chat: half of each is seen, twenty pixels of it.
     let light = |size, across, color| Figure::new(Picture::Glow(size), color, [across, 100.0]);
-    let mut fire = vec![light([150.0, 34.0], 50.0, c.dusk.mix(c.ember, 0.8))];
+    let mut fire = vec![light([150.0, 34.0], 50.0, far)];
     for (across, secs, from) in [(17.0, 4.9, 0.35), (51.0, 4.1, 0.0), (84.0, 5.6, 0.6)] {
-        fire.push(light([58.0, 40.0], across, c.ember).goes(Move::new("flicker", secs, from).softly()));
+        fire.push(light([58.0, 40.0], across, near).goes(Move::new("flicker", secs, from).softly()));
     }
     // Lights come before all else, and in two colours at the most: the fire takes the place of those of the picture.
     s.figures.retain(|f| !matches!(f.picture, Picture::Glow(_)));

@@ -38,6 +38,11 @@ pub fn drawn(id: &str, (size, path): shapes::Outline) -> Outline {
 /// A shape of the scene at `at`, so many times its size and turned over for one below 0, moved by `up` pixels. It is by a
 /// way to move that goes nowhere: a figure has no size of its own.
 fn put(s: &mut Scene, shape: &str, color: Color, at: [f32; 2], scale: [f32; 2], up: f32) {
+    let mut figure = Figure::new(Picture::Shape(shape.into()), color, at);
+    if (scale, up) == ([1.0, 1.0], 0.0) {
+        s.figures.push(figure);
+        return;
+    }
     let id = format!("at-{}", s.motions.len());
     let frame = Frame {
         y: -up,
@@ -52,8 +57,8 @@ fn put(s: &mut Scene, shape: &str, color: Color, at: [f32; 2], scale: [f32; 2], 
         });
         id
     });
-    s.figures
-        .push(Figure::new(Picture::Shape(shape.into()), color, at).goes(Move::new(&id, 3600.0, 0.0)));
+    figure.moves.push(Move::new(&id, 3600.0, 0.0));
+    s.figures.push(figure);
 }
 
 /// Pieces of a horizon along the lower edge of the chat: where the chat is wide they stand apart, where it is narrow one
@@ -69,7 +74,8 @@ fn horizon(s: &mut Scene, piece: Outline, color: Color, across: &[f32]) {
     s.shapes.push(piece);
 }
 
-fn light(s: &mut Scene, size: [f32; 2], at: [f32; 2], color: Color) {
+fn light(s: &mut Scene, c: &Colours, size: [f32; 2], at: [f32; 2], color: Color) {
+    let color = c.light(color, &s.ground);
     s.figures.push(Figure::new(Picture::Glow(size), color, at));
 }
 
@@ -93,7 +99,7 @@ fn doodles(c: &Colours) -> Scene {
 /// Two ranges under a pale sun.
 fn mountains(c: &Colours) -> Scene {
     let mut s = c.sky(&[c.of_mode(0.12, 1.03, 0.0), c.of_mode(0.30, 1.10, 0.0)], 180);
-    light(&mut s, [40.0, 180.0], [72.0, 40.0], c.of_mode(0.42, 1.00, 12.0));
+    light(&mut s, c, [40.0, 180.0], [72.0, 40.0], c.of_mode(0.42, 1.00, 12.0));
     s.shapes.push(outline::disc("sun", 72));
     s.figures.push(Figure::new(
         Picture::Shape("sun".into()),
@@ -110,7 +116,7 @@ fn mountains(c: &Colours) -> Scene {
         [0.82, 0.48],
     ];
     let far = outline::mountains("far", [256, 128], &far);
-    horizon(&mut s, far, c.of_mode(0.16, 1.18, 0.0), &[8.0, 37.0, 66.0, 95.0]);
+    horizon(&mut s, far, c.of_mode(0.16, 1.18, 0.0), &[8.0, 36.0, 64.0, 92.0]);
     let near = [
         [0.12, 0.40],
         [0.26, 0.86],
@@ -120,25 +126,25 @@ fn mountains(c: &Colours) -> Scene {
         [0.84, 0.36],
     ];
     let near = outline::mountains("near", [256, 112], &near);
-    horizon(&mut s, near, c.of_mode(0.05, 1.33, 0.0), &[-2.0, 24.0, 52.0, 80.0]);
+    horizon(&mut s, near, c.of_mode(0.05, 1.33, 0.0), &[2.0, 34.0, 66.0, 98.0]);
     s
 }
 
 /// Firs in a mist, the nearer the darker.
 fn forest(c: &Colours) -> Scene {
     let mut s = c.sky(&[c.of_mode(0.12, 1.03, 0.0), c.of_mode(0.32, 1.10, 0.0)], 180);
-    light(&mut s, [50.0, 150.0], [34.0, 62.0], c.of_mode(0.44, 1.00, 0.0));
+    light(&mut s, c, [50.0, 150.0], [34.0, 62.0], c.of_mode(0.44, 1.00, 0.0));
     let far = outline::firs("far", [256, 118], 6, 4);
-    horizon(&mut s, far, c.of_mode(0.19, 1.18, 0.0), &[6.0, 35.0, 64.0, 93.0]);
+    horizon(&mut s, far, c.of_mode(0.19, 1.18, 0.0), &[8.0, 36.0, 64.0, 92.0]);
     let near = outline::firs("near", [256, 116], 4, 6);
-    horizon(&mut s, near, c.of_mode(0.05, 1.33, 0.0), &[-3.0, 23.0, 51.0, 79.0]);
+    horizon(&mut s, near, c.of_mode(0.05, 1.33, 0.0), &[2.0, 34.0, 66.0, 98.0]);
     s
 }
 
 /// Dunes under a low sun.
 fn dunes(c: &Colours) -> Scene {
     let mut s = c.sky(&[c.of_mode(0.10, 1.03, 0.0), c.of_mode(0.32, 1.10, -20.0)], 180);
-    light(&mut s, [45.0, 220.0], [30.0, 52.0], c.of_mode(0.46, 1.00, -20.0));
+    light(&mut s, c, [45.0, 220.0], [30.0, 52.0], c.of_mode(0.46, 1.00, -20.0));
     s.shapes.push(outline::disc("sun", 88));
     s.figures.push(Figure::new(
         Picture::Shape("sun".into()),
@@ -146,13 +152,13 @@ fn dunes(c: &Colours) -> Scene {
         [30.0, 52.0],
     ));
     let far = outline::dunes("far-dunes", [256, 104], &[[0.42, 0.95], [0.76, 0.60]]);
-    horizon(&mut s, far, c.of_mode(0.18, 1.18, -20.0), &[4.0, 34.0, 64.0, 94.0]);
+    horizon(&mut s, far, c.of_mode(0.18, 1.18, -20.0), &[8.0, 36.0, 64.0, 92.0]);
     let near = outline::dunes("near-dunes", [256, 92], &[[0.58, 0.95]]);
     horizon(
         &mut s,
         near,
         c.of_mode(0.06, 1.33, -20.0),
-        &[-6.0, 20.0, 49.0, 78.0, 104.0],
+        &[0.0, 25.0, 50.0, 75.0, 100.0],
     );
     s
 }
@@ -168,8 +174,8 @@ fn waves(c: &Colours) -> Scene {
 /// A planet with a ring and a small one, among stars.
 fn space(c: &Colours) -> Scene {
     let mut s = c.sky(&[c.of_mode(0.06, 1.13, 0.0), c.of_mode(0.20, 1.06, 30.0)], 150);
-    light(&mut s, [60.0, 230.0], [22.0, 30.0], c.of_mode(0.34, 1.03, 25.0));
-    light(&mut s, [60.0, 250.0], [80.0, 84.0], c.of_mode(0.34, 1.03, 25.0));
+    light(&mut s, c, [60.0, 230.0], [22.0, 30.0], c.of_mode(0.34, 1.03, 25.0));
+    light(&mut s, c, [60.0, 250.0], [80.0, 84.0], c.of_mode(0.34, 1.03, 25.0));
     tile(&mut s, "stars", shapes::STARS, c.white);
     s.shapes.push(drawn("sparkle", shapes::SPARKLE));
     for (at, size) in [
@@ -184,17 +190,17 @@ fn space(c: &Colours) -> Scene {
     s.shapes.push(outline::disc("planet", 210));
     let far = c.of_mode(0.62, 1.26, -25.0);
     put(&mut s, "planet", far, [14.0, 20.0], [0.24, 0.24], 0.0);
-    let (big, at) = (c.of_mode(0.46, 1.20, 10.0), [70.0, 62.0]);
+    let (big, at) = (c.of_mode(0.46, 1.20, 10.0), [58.0, 62.0]);
     put(&mut s, "planet", big, at, [1.0, 1.0], 0.0);
     s.shapes.push(drawn("ring", shapes::RING));
-    put(&mut s, "ring", c.of_mode(0.80, 1.36, 25.0), at, [2.0, 2.0], 0.0);
+    put(&mut s, "ring", c.of_mode(0.80, 1.36, 25.0), at, [1.9, 2.0], 0.0);
     s
 }
 
 /// A town in the evening, its near houses with light in the windows.
 fn city(c: &Colours) -> Scene {
     let mut s = c.sky(&[c.of_mode(0.10, 1.03, 0.0), c.of_mode(0.36, 1.12, 20.0)], 180);
-    light(&mut s, [36.0, 200.0], [24.0, 36.0], c.of_mode(0.40, 1.00, 20.0));
+    light(&mut s, c, [36.0, 200.0], [24.0, 36.0], c.of_mode(0.40, 1.00, 20.0));
     s.shapes.push(outline::disc("moon", 54));
     s.figures.push(Figure::new(
         Picture::Shape("moon".into()),
@@ -202,8 +208,8 @@ fn city(c: &Colours) -> Scene {
         [24.0, 36.0],
     ));
     let far = outline::town("far", [256, 124], 13, 0, 0.754_878);
-    horizon(&mut s, far, c.of_mode(0.20, 1.20, 10.0), &[6.0, 35.0, 64.0, 93.0]);
+    horizon(&mut s, far, c.of_mode(0.20, 1.20, 10.0), &[8.0, 36.0, 64.0, 92.0]);
     let near = outline::town("near", [256, 120], 9, 2, 0.618_034);
-    horizon(&mut s, near, c.of_mode(0.04, 1.34, 0.0), &[-2.0, 24.0, 52.0, 80.0]);
+    horizon(&mut s, near, c.of_mode(0.04, 1.34, 0.0), &[2.0, 34.0, 66.0, 98.0]);
     s
 }

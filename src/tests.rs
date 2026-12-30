@@ -1,6 +1,6 @@
 use mostik_plugin_api::guest;
 use mostik_plugin_api::look::paint::{self, Color};
-use mostik_plugin_api::scene::{Figure, Picture};
+use mostik_plugin_api::scene::{Figure, Motion, Picture};
 
 use super::*;
 
@@ -98,9 +98,27 @@ fn each_value_is_drawn() {
         for moving in ids(&MOVING).iter().filter(|id| *id != "auto") {
             let s = scene(&still, moving, NOON, theme, false);
             assert!(!seen.contains(&s), "{still}, {moving}");
+            // Something goes from one place to another, but where nothing is to move.
+            let goes = |m: &Motion| {
+                m.frames
+                    .windows(2)
+                    .any(|w| (w[0].x, w[0].y, w[0].right, w[0].down) != (w[1].x, w[1].y, w[1].right, w[1].down))
+            };
+            assert_eq!(s.motions.iter().any(goes), moving != "none", "{still}, {moving}");
             seen.push(s);
         }
     }
+}
+
+/// The light of colour `want` as Mostik draws it over `under`, to which its shades are added: as near to it as text reads
+/// on every one of them.
+fn lit(want: Color, theme: &Theme, under: &mut Vec<Color>) -> Option<Color> {
+    let parts = (1..=20).rev().map(|k| theme.ground.mix(want, f64::from(k) / 20.0));
+    let c = parts.into_iter().find(|c| under.iter().all(|u| theme.fades(*u, *c)))?;
+    *under = under.iter().flat_map(|u| paint::shades(u.0, c.0)).map(Color).collect();
+    under.sort_unstable();
+    under.dedup();
+    Some(c)
 }
 
 /// Mostik takes every scene, and draws all of it: the ground as it is, no figure left out, and the dots bright.
@@ -111,17 +129,21 @@ fn mostik_draws_each_scene_whole() {
         assert_eq!(theme.nearest_ground(&scene.ground), scene.ground, "{name}: the ground");
         assert!(scene.ground.colors.len() > 1, "{name}: the ground");
         let mut under = scene.ground.shades();
+        // What a colour came to is one for all the figures of it.
+        let mut known: Vec<(bool, Color)> = Vec::new();
         for f in &scene.figures {
-            match f.picture {
-                Picture::Dot(_) => assert!(scene.goes(f), "{name}: a dot stays"),
-                Picture::Glow(_) => {}
-                _ => {
-                    let ink = theme.faint(f.color, &under);
-                    assert!(ink.is_some(), "{name}: {:?}", f.picture);
-                    if !under.contains(&ink.unwrap()) {
-                        under.extend(ink);
-                    }
-                }
+            let light = matches!(f.picture, Picture::Glow(_));
+            if dot(f) {
+                assert!(scene.goes(f), "{name}: a dot stays");
+            } else if !known.contains(&(light, f.color)) {
+                known.push((light, f.color));
+                let ink = if light {
+                    lit(f.color, theme, &mut under)
+                } else {
+                    theme.faint(f.color, &under)
+                };
+                assert!(ink.is_some(), "{name}: {:?} is left out", f.picture);
+                under.extend(ink);
             }
         }
     });
