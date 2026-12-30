@@ -196,7 +196,10 @@ mod tests {
         assert_eq!(b.pictures.len(), STILL.len() - 1);
         let plain = |motion| at(&b, noon, "plain", motion).0.unwrap().colors[0].clone();
         assert_eq!((plain("none"), plain("snow")), ("day".into(), "day".into()));
-        assert_eq!((plain("campfire"), plain("fireflies")), ("night".into(), "night".into()));
+        assert_eq!(
+            (plain("campfire"), plain("fireflies")),
+            ("night".into(), "night".into())
+        );
     }
 
     /// What is picked moves whenever it is, over any picture; by the date and the time, what the season has.
