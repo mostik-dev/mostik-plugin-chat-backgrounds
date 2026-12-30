@@ -14,6 +14,10 @@ crate-type = ["cdylib"]
 # A backdrop the plugin works out by itself is in the contract from API 7, which is on this branch for now.
 mostik-plugin-api = { git = "https://github.com/mostik-dev/Mostik", branch = "feat/message-looks", features = ["guest"] }
 
+[features]
+# A build of one's own with no publisher: Mostik installs it with no signature.
+unsigned = []
+
 [profile.release]
 opt-level = "s"
 lto = true

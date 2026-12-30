@@ -149,7 +149,7 @@ fn snow(s: &mut Scene, c: &Colours) {
     for k in 1..=FLAKES {
         let p = speck(k);
         let near = k > 28;
-        let size = (if near { 6.0 } else { 4.5 }) * (1.0 - 0.4 * p.slow);
+        let size = (if near { 5.6 } else { 4.2 }) * (1.0 - 0.4 * p.slow);
         let secs = (if near { 15.0 } else { 24.0 }) * (0.8 + 0.5 * p.slow);
         let flake = Figure::new(Picture::Dot([size, size]), c.flake, [100.0 * p.across, 0.0])
             .goes(Move::new("fall", secs, p.slow))

@@ -110,6 +110,7 @@ impl Plugin for ChatBackgrounds {
             version: env!("CARGO_PKG_VERSION").into(),
             description: description.into(),
             icon: Some(guest::icon(include_bytes!("../icon.png"))),
+            publisher: publisher().map(Into::into),
             permissions: vec![Permission::Backdrop],
             choices: vec![
                 choice("picture", picture.0, picture.1, &STILL, lang),
@@ -135,6 +136,15 @@ impl Plugin for ChatBackgrounds {
 }
 
 export_plugin!(ChatBackgrounds);
+
+/// The publisher's key, the second line of `minisign.pub`: Mostik installs the module only with its signature by this
+/// key, which every release has. None in a build with the feature `unsigned`, which installs with no signature.
+fn publisher() -> Option<&'static str> {
+    if cfg!(feature = "unsigned") {
+        return None;
+    }
+    include_str!("../minisign.pub").lines().nth(1).map(str::trim)
+}
 
 #[cfg(test)]
 mod tests;

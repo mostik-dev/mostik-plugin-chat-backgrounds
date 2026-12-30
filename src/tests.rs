@@ -1,6 +1,6 @@
 use mostik_plugin_api::guest;
 use mostik_plugin_api::look::paint::{self, Color};
-use mostik_plugin_api::scene::{Figure, Frame, Picture};
+use mostik_plugin_api::scene::{Figure, Frame, Inks, Picture};
 
 use super::*;
 
@@ -18,9 +18,21 @@ fn themes() -> Vec<Theme> {
     let of = |(i, [main, side, accent]): (usize, [Color; 3]), dark: bool| {
         // Dusk, the first, has a ground of its own in the dark.
         let (ground, border, inks) = match (dark, i) {
-            (false, _) => (0xffffff, 0xdddddd, [0x1d1c1d, 0x616061, 0x1264a3, 0xc01343, 0xa8123f]),
-            (true, 0) => (0x1b1f27, 0x333a48, [0xd5dae3, 0x95a1b5, 0x82b5ee, 0xe8b38a, 0xf08aa6]),
-            (true, _) => (0x202326, 0x37393d, [0xd1d2d3, 0x9a9b9e, 0x4fb3e3, 0xe8912d, 0xf08aa6]),
+            (false, _) => (
+                0xffffff,
+                0xdddddd,
+                [0x1d1c1d, 0x1d1c1d, 0x616061, 0x1264a3, 0xc01343, 0xa8123f],
+            ),
+            (true, 0) => (
+                0x1b1f27,
+                0x333a48,
+                [0xd5dae3, 0xeff2f7, 0x95a1b5, 0x82b5ee, 0xe8b38a, 0xf08aa6],
+            ),
+            (true, _) => (
+                0x202326,
+                0x37393d,
+                [0xd1d2d3, 0xf8f8f8, 0x9a9b9e, 0x4fb3e3, 0xe8912d, 0xf08aa6],
+            ),
         };
         let ground = Color::rgb(ground);
         Theme {
@@ -31,7 +43,7 @@ fn themes() -> Vec<Theme> {
             main,
             side,
             border: Color::rgb(border),
-            inks: inks.map(Color::rgb).to_vec(),
+            inks: Inks::of(inks.map(Color::rgb)),
         }
     };
     let own = own.map(|(main, side, accent)| [main, side, accent].map(Color::rgb));
@@ -80,6 +92,8 @@ fn both_languages_describe_the_same_plugin() {
         assert_eq!(manifest.validate(), Ok(()));
         // Nothing to read, send or open.
         assert_eq!(manifest.permissions, [Permission::Backdrop]);
+        // Its key is checked by validate().
+        assert_eq!(manifest.publisher.is_some(), !cfg!(feature = "unsigned"));
     }
 }
 

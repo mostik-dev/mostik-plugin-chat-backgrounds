@@ -19,17 +19,23 @@
 
 ## Установка
 
-В настройках Мостика откройте раздел «Плагины», нажмите «Установить из файла» и выберите `mostik_plugin_chat_backgrounds.wasm`, затем
-в разделе плагина включите показ фона. Нужен Мостик с API плагинов 7.
+Нужен Мостик с API плагинов 7.
+
+1. Скачайте из [Releases](../../releases) в одну папку `mostik_plugin_chat_backgrounds.wasm` и его подпись
+   `mostik_plugin_chat_backgrounds.wasm.minisig`: без подписи Мостик модуль не установит. Или соберите сами (см. ниже).
+2. В настройках Мостика откройте раздел «Плагины», нажмите «Установить из файла» и выберите `.wasm`.
+3. В разделе плагина включите «Показывать фон за сообщениями».
 
 ## Сборка
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo test --locked
-cargo build --locked --release --target wasm32-unknown-unknown
+cargo build --locked --release --target wasm32-unknown-unknown --features unsigned
 # target/wasm32-unknown-unknown/release/mostik_plugin_chat_backgrounds.wasm
 ```
+
+Сборка с `--features unsigned` ставится без подписи, но подписанный плагин она не заменит.
 
 Устройство: `src/pictures.rs` складывает картинки, `src/motions.rs` движение, `src/colours.rs` делает цвета из цветов
 темы. Горы, лес, дюны и город считает `src/outline.rs`, контуры, нарисованные вручную, лежат в `src/shapes.rs`.

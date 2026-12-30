@@ -53,7 +53,7 @@ impl Colours {
     /// mode and nearly black in the dark one. What is far is pale, and so it goes with every theme.
     pub fn tint(&self, part: f64, turned: f64) -> Color {
         let (from, to) = match (self.theme.dark, self.grey) {
-            (true, true) => (self.theme.border.mix(self.theme.inks[0], 0.15), Color::rgb(0x08090b)),
+            (true, true) => (self.theme.border.mix(self.theme.inks.text, 0.15), Color::rgb(0x08090b)),
             (true, false) => (self.theme.main, DEEP),
             (false, _) => (self.theme.main, PALE),
         };
@@ -63,20 +63,21 @@ impl Colours {
     }
 
     /// A tint that is `dark` parts of the theme's in the dark mode, and in the light one so much of it that it stands out
-    /// of white by `light` to 1: the colours of the themes are not equally dark.
+    /// of white by `light` to 1: the colours of the themes are not equally dark. Up to 1.23 what is large is not seen as a
+    /// flash however it goes, and Mostik draws it as it is.
     pub fn of_mode(&self, dark: f64, light: f64, turned: f64) -> Color {
         if self.theme.dark {
             return self.tint(dark, turned);
         }
-        (0..=100)
-            .map(|part| self.tint(f64::from(part) / 100.0, turned))
+        (0..=200)
+            .map(|part| self.tint(f64::from(part) / 200.0, turned))
             .find(|c| paint::contrast(PALE.0, c.0) >= light)
             .unwrap_or(self.theme.main)
     }
 
     /// The rim of a bubble.
     pub fn bubble(&self) -> Color {
-        self.of_mode(0.9, 1.38, 0.0)
+        self.of_mode(0.9, 1.225, 0.0)
     }
 
     /// What stands nearest before the sky of `s`: in the dark, darker than all of it by as much as what shines there leaves; in
