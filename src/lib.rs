@@ -86,24 +86,23 @@ impl Plugin for ChatBackgrounds {
             Lang::Ru => (
                 "Фоны чатов",
                 "Картинка за сообщениями и анимация поверх неё: снег, дождь, искры костра, светлячки. \
-                 Цвета берутся из вашей темы.",
+                 Цвета картинок берутся из вашей темы.",
                 ("Картинка", "Стоит на месте и не нагружает компьютер."),
                 (
                     "Анимация",
                     "«По дате и времени»: зимой снег, весной и осенью дождь, летом днём пух, вечером искры костра, \
-                     ночью светлячки. Пока окно видно, анимация нагружает процессор и видеокарту.",
+                     ночью светлячки. Пока окно видно, анимация нагружает компьютер.",
                 ),
             ),
             Lang::En => (
                 "Chat backgrounds",
                 "A picture behind the messages and motion over it: snow, rain, campfire sparks, fireflies. \
-                 The colours are those of your theme.",
+                 The pictures take the colours of your theme.",
                 ("Picture", "Stands still and costs your computer nothing."),
                 (
                     "Motion",
                     "By date and time: snow in winter, rain in spring and autumn; in summer fluff by day, campfire \
-                     sparks in the evening, fireflies at night. While the window is seen, motion uses the processor \
-                     and the graphics card.",
+                     sparks in the evening, fireflies at night. While the window is seen, motion loads your computer.",
                 ),
             ),
         };
@@ -158,8 +157,9 @@ mod tests {
             Some("snow-mid") => "snow",
             Some("stars") => "fireflies",
             Some(shape) => shape,
-            None if m.fire.is_some() => "campfire",
-            None => "bubbles",
+            None if m.fire.is_some() && !m.swarms.is_empty() => "campfire",
+            None if !m.swarms.is_empty() => "bubbles",
+            None => "nothing",
         }
     }
 
