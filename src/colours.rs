@@ -108,6 +108,16 @@ impl Colours {
         near(first, most, if self.theme.dark { 1.24 } else { paint::MAX_TEXTURE })
     }
 
+    /// A sun or a moon over `ground`: lighter than its light in the dark, and with room left for what is darker than the sky.
+    pub fn disc(&self, ground: &Ground, turned: f64) -> Color {
+        let want = self.of_mode(0.9, 1.17, turned);
+        if self.theme.dark {
+            near(ground.colors[0], want, 1.33)
+        } else {
+            want
+        }
+    }
+
     /// The sky of a picture from `top` down to `low`, which are not far from each other: the contrast there may be is for
     /// what is drawn over them.
     pub fn over(&self, top: Color, low: Color) -> Scene {

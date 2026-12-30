@@ -89,7 +89,7 @@ fn horizon(s: &mut Scene, piece: Outline, color: Color, across: &[f32]) {
 fn shine(s: &mut Scene, c: &Colours, at: [f32; 2], wide: u16, light_size: [f32; 2], turned: f64) {
     light(s, c, light_size, at, c.of_mode(0.40, 1.00, turned));
     s.shapes.push(outline::disc("disc", wide));
-    let disc = Figure::new(Picture::Shape("disc".into()), c.of_mode(0.90, 1.17, turned), at);
+    let disc = Figure::new(Picture::Shape("disc".into()), c.disc(&s.ground, turned), at);
     s.figures.push(disc);
 }
 
@@ -117,7 +117,7 @@ fn doodles(c: &Colours) -> Scene {
 
 /// Two ranges under a pale sun.
 fn mountains(c: &Colours) -> Scene {
-    let close = c.of_mode(0.02, 1.33, 0.0);
+    let close = c.of_mode(0.05, 1.33, 0.0);
     let mut s = c.over(c.of_mode(0.12, 1.03, 0.0), c.of_mode(0.36, 1.10, 0.0));
     shine(&mut s, c, [72.0, 40.0], 72, [40.0, 180.0], 12.0);
     let far = [
