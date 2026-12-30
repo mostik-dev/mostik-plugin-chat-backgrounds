@@ -167,6 +167,9 @@ fn rain(s: &mut Scene, c: &Colours) {
     layer(s, "rain", shapes::RAIN, c.drop, drift);
 }
 
+const TUFTS: u8 = 18;
+
+/// Fluff all over that a light wind takes to the right, and nearer tufts, each in a way of its own.
 fn fluff(s: &mut Scene, c: &Colours) {
     let drift = Drift {
         angle: 80.0,
@@ -174,6 +177,24 @@ fn fluff(s: &mut Scene, c: &Colours) {
         sway: 12.0,
     };
     layer(s, "fluff", shapes::FLUFF, c.white, drift);
+    let from = Frame {
+        right: -4.0,
+        ..Frame::default()
+    };
+    let to = Frame {
+        right: 104.0,
+        ..Frame::default()
+    };
+    way(s, "blow", from, to);
+    way(s, "bob", below(-22.0), below(22.0));
+    for k in 1..=TUFTS {
+        let p = speck(k);
+        let size = 5.0 * (1.0 - 0.4 * p.slow);
+        let tuft = Figure::new(Picture::Dot([size, size]), c.flake, [0.0, 100.0 * p.down])
+            .goes(Move::new("blow", 38.0 * (0.8 + 0.5 * p.slow), p.gone))
+            .goes(Move::new("bob", 4.0 + 3.0 * p.high, p.across).swings());
+        s.figures.push(tuft);
+    }
 }
 
 /// How high sparks rise, in percent of the chat: each goes out at one of these.

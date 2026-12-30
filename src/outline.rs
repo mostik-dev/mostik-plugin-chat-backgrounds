@@ -121,7 +121,7 @@ pub fn firs(id: &str, size: [u16; 2], trees: usize, tiers: usize) -> Outline {
         let bough = |side: f32, tier: usize| {
             let y = top + high * (tier as f32 / tiers as f32);
             let out = half * (0.12 + 0.88 * tier as f32 / tiers as f32);
-            [[middle + side * out, y], [middle + side * out * 0.36, y - high * 0.03]]
+            [[middle + side * out, y], [middle + side * out * 0.62, y - high * 0.03]]
         };
         pen.line(middle - half * 0.3, hill(middle - half));
         for tier in (1..=tiers).rev() {
