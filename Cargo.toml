@@ -1,6 +1,6 @@
 [package]
 name = "mostik-plugin-chat-backgrounds"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -11,7 +11,9 @@ description = "A Mostik plugin: static and animated backgrounds for Telemost cha
 crate-type = ["cdylib"]
 
 [dependencies]
-mostik-plugin-api = { git = "https://github.com/mostik-dev/Mostik", features = ["guest"] }
+# Backdrops are in the contract from API 7, which is on this branch for now.
+mostik-plugin-api = { git = "https://github.com/mostik-dev/Mostik", branch = "feat/chat-backdrops", features = ["guest"] }
+serde_json = "1"
 
 [profile.release]
 opt-level = "s"
