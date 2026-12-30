@@ -82,10 +82,7 @@ impl Colours {
     /// Colours of a ground, as the theme takes them.
     pub fn sky(&self, colors: &[Color], angle: u16) -> Scene {
         Scene {
-            ground: Ground {
-                colors: colors.iter().map(|c| self.theme.nearest(*c)).collect(),
-                angle,
-            },
+            ground: self.theme.nearest_ground(&Ground::new(colors, angle)),
             ..Scene::default()
         }
     }

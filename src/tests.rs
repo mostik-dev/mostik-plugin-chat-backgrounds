@@ -108,12 +108,9 @@ fn each_value_is_drawn() {
 fn mostik_draws_each_scene_whole() {
     each(|name, theme, scene| {
         assert_eq!(scene.problem(), None, "{name}");
-        let colors = &scene.ground.colors;
-        let mut under: Vec<Color> = Vec::new();
-        for pair in colors.windows(2) {
-            under.extend(paint::shades(pair[0].0, pair[1].0).map(Color));
-        }
-        assert!(under.iter().all(|c| theme.reads(*c)), "{name}: the ground");
+        assert_eq!(theme.nearest_ground(&scene.ground), scene.ground, "{name}: the ground");
+        assert!(scene.ground.colors.len() > 1, "{name}: the ground");
+        let mut under = scene.ground.shades();
         for f in &scene.figures {
             match f.picture {
                 Picture::Dot(_) => assert!(scene.goes(f), "{name}: a dot stays"),
