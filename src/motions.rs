@@ -151,9 +151,9 @@ fn snow(s: &mut Scene, c: &Colours) {
         let near = k > 28;
         let size = (if near { 6.0 } else { 4.5 }) * (1.0 - 0.4 * p.slow);
         let secs = (if near { 15.0 } else { 24.0 }) * (0.8 + 0.5 * p.slow);
-        let flake = Figure::new(Picture::Dot([size, size]), c.flake, [100.0 * p.down, 0.0])
-            .goes(Move::new("fall", secs, p.gone))
-            .goes(Move::new("waft", 2.4 + 2.0 * p.high, p.across).swings());
+        let flake = Figure::new(Picture::Dot([size, size]), c.flake, [100.0 * p.across, 0.0])
+            .goes(Move::new("fall", secs, p.slow))
+            .goes(Move::new("waft", 2.4 + 2.0 * p.high, p.down).swings());
         s.figures.push(flake);
     }
 }
@@ -190,9 +190,9 @@ fn fluff(s: &mut Scene, c: &Colours) {
     for k in 1..=TUFTS {
         let p = speck(k);
         let size = 5.0 * (1.0 - 0.4 * p.slow);
-        let tuft = Figure::new(Picture::Dot([size, size]), c.flake, [0.0, 100.0 * p.down])
+        let tuft = Figure::new(Picture::Dot([size, size]), c.flake, [0.0, 100.0 * p.across])
             .goes(Move::new("blow", 38.0 * (0.8 + 0.5 * p.slow), p.gone))
-            .goes(Move::new("bob", 4.0 + 3.0 * p.high, p.across).swings());
+            .goes(Move::new("bob", 4.0 + 3.0 * p.high, p.down).swings());
         s.figures.push(tuft);
     }
 }

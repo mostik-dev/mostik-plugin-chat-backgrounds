@@ -255,7 +255,37 @@ fn a_grey_theme_has_grey_skies() {
     }
 }
 
-/// How the first of the pictures with a sun or a moon are seen: the disc stands out of the light around it, and of the sky
+/// The colours the shapes of `s` come to in `theme`, as Mostik draws them.
+fn drawn(s: &Scene, theme: &Theme) -> Vec<(String, Color)> {
+    let mut under = s.ground.shades();
+    let mut known: Vec<(bool, Color, Color)> = Vec::new();
+    let mut all = Vec::new();
+    for f in s.figures.iter().filter(|f| !dot(f)) {
+        let light = matches!(f.picture, Picture::Glow(_));
+        let ink = known.iter().find(|k| (k.0, k.1) == (light, f.color)).map(|k| k.2);
+        let ink = ink.unwrap_or_else(|| {
+            let ink = if light {
+                lit(f.color, theme, &mut under)
+            } else {
+                theme.faint(f.color, &under)
+            }
+            .unwrap();
+            under.push(ink);
+            known.push((light, f.color, ink));
+            ink
+        });
+        let id = match &f.picture {
+            Picture::Shape(id) | Picture::Tile(id) => id.clone(),
+            _ => "light".into(),
+        };
+        if !all.contains(&(id.clone(), ink)) {
+            all.push((id, ink));
+        }
+    }
+    all
+}
+
+/// How the pictures with a sun or a moon are seen: the disc stands out of the light around it, and of the sky
 /// where a fire has taken that light's place.
 #[test]
 fn a_sun_is_seen_with_its_light_and_without() {
@@ -264,41 +294,61 @@ fn a_sun_is_seen_with_its_light_and_without() {
         for still in ["mountains", "dunes", "city"] {
             for moving in ["none", "campfire"] {
                 let s = scene(still, moving, NOON, theme, false);
-                let mut under = s.ground.shades();
-                let lights: Vec<Color> = s
-                    .figures
-                    .iter()
-                    .filter(|f| matches!(f.picture, Picture::Glow(_)))
-                    .map(|f| f.color)
-                    .collect();
-                let mut last = None;
-                for c in &lights {
-                    if last != Some(*c) {
-                        last = Some(*c);
-                        let c = lit(*c, theme, &mut under).unwrap();
-                        under.push(c);
-                    }
-                }
+                let all = drawn(&s, theme);
+                let of = |id: &str| all.iter().find(|(of, _)| of == id).unwrap().1;
                 let disc = s
                     .figures
                     .iter()
                     .find(|f| f.picture == Picture::Shape("disc".into()))
                     .unwrap();
-                let ink = theme.faint(disc.color, &under).unwrap();
-                let [top, low] = [s.ground.colors[0], s.ground.colors[1]];
-                let behind = if moving == "none" {
-                    lights[0]
-                } else {
-                    top.mix(low, f64::from(disc.at[1]) / 100.0)
-                };
-                let seen = paint::contrast(ink.0, behind.0);
-                if seen < 1.04 {
-                    bad.push(format!("{still}, {moving}, theme {i}: {seen:.3}"));
+                let sky = s.ground.colors[0].mix(s.ground.colors[1], f64::from(disc.at[1]) / 100.0);
+                // And of the horizon it may stand over in a low window.
+                for behind in [if moving == "none" { of("light") } else { sky }, of("far")] {
+                    let seen = paint::contrast(of("disc").0, behind.0);
+                    if seen < 1.04 {
+                        bad.push(format!("{still}, {moving}, theme {i}: {seen:.3}"));
+                    }
                 }
             }
         }
     }
     assert_eq!(bad, [""; 0]);
+}
+
+/// The ring is seen where it goes before the planet.
+#[test]
+fn a_ring_is_told_from_its_planet() {
+    for (i, theme) in themes().iter().enumerate() {
+        let all = drawn(&scene("space", "none", NOON, theme, false), theme);
+        let ring = all.iter().find(|(id, _)| id == "ring-before").unwrap().1;
+        // The small planet is of the same outline, the large one comes after it.
+        let planet = all.iter().rfind(|(id, _)| id == "planet").unwrap().1;
+        let seen = paint::contrast(ring.0, planet.0);
+        assert!(seen >= 1.06, "theme {i}: {seen:.3}");
+    }
+}
+
+/// Windows of two pieces of the town never meet, however wide the chat is.
+#[test]
+fn windows_of_a_town_stand_apart() {
+    let s = scene("city", "none", NOON, &themes()[0], false);
+    let lit = s
+        .figures
+        .iter()
+        .filter(|f| f.picture == Picture::Shape("windows".into()));
+    let at: Vec<[f32; 2]> = lit
+        .map(|f| [f.at[0], s.motions[s.motion_at(&f.moves[0].motion).unwrap()].frames[0].x])
+        .collect();
+    assert_eq!(at.len(), 6);
+    for wide in (320..=2600u16).map(f32::from) {
+        for (i, a) in at.iter().enumerate() {
+            for b in &at[..i] {
+                let apart = ((a[0] - b[0]) / 100.0 * wide + a[1] - b[1]).abs();
+                // A piece of them is 32 pixels wide, a pixel at its sides is empty.
+                assert!(apart >= 32.0, "{a:?} {b:?} in {wide}: {apart}");
+            }
+        }
+    }
 }
 
 /// A horizon goes from one side of the chat to the other, however wide it is: where a piece ends another stands.
@@ -308,12 +358,22 @@ fn a_horizon_has_no_gaps() {
         let s = scene(still, "none", NOON, &themes()[0], false);
         let piece =
             |f: &&Figure| matches!(&f.picture, Picture::Shape(id) if id.starts_with("far") || id.starts_with("near"));
-        let at: Vec<f32> = s.figures.iter().filter(piece).map(|f| f.at[0]).collect();
+        let at: Vec<[f32; 2]> = s
+            .figures
+            .iter()
+            .filter(piece)
+            .map(|f| {
+                let Picture::Shape(id) = &f.picture else { unreachable!() };
+                let wide = s.shapes.iter().find(|o| o.id == *id).unwrap().size[0];
+                let scale = s.motions[s.motion_at(&f.moves[0].motion).unwrap()].frames[0].scale[0];
+                [f.at[0], f32::from(wide) * scale.abs() / 2.0]
+            })
+            .collect();
         assert_eq!(at.len(), 7, "{still}");
         for wide in (320..=2600u16).step_by(20).map(f32::from) {
             for x in (0..=wide as u16).step_by(10).map(f32::from) {
-                // A piece is 512 pixels wide and comes down to the edge at its sides.
-                let near = at.iter().any(|a| (a / 100.0 * wide - x).abs() < 230.0);
+                // At its very sides a piece is as low as the edge of the chat.
+                let near = at.iter().any(|[a, half]| (a / 100.0 * wide - x).abs() < half * 0.9);
                 assert!(near, "{still}: {x} of {wide}");
             }
         }
@@ -327,25 +387,12 @@ fn a_horizon_has_depth_in_each_theme() {
     for (i, theme) in themes().iter().enumerate() {
         for still in ["mountains", "forest", "dunes", "city"] {
             let s = scene(still, "none", NOON, theme, false);
-            let mut under = s.ground.shades();
-            for f in s.figures.iter().filter(|f| matches!(f.picture, Picture::Glow(_))) {
-                lit(f.color, theme, &mut under).unwrap();
-            }
-            let mut layers = vec![s.ground.colors[1]];
-            let mut known: Vec<(Color, Color)> = Vec::new();
-            for f in &s.figures {
-                let Picture::Shape(id) = &f.picture else { continue };
-                let ink = known.iter().find(|(of, _)| *of == f.color).map(|(_, ink)| *ink);
-                let ink = ink.unwrap_or_else(|| {
-                    let ink = theme.faint(f.color, &under).unwrap();
-                    under.push(ink);
-                    known.push((f.color, ink));
-                    ink
-                });
-                if (id.starts_with("far") || id.starts_with("near")) && layers.last() != Some(&ink) {
-                    layers.push(ink);
-                }
-            }
+            // The sky at the highest tops and at the lower edge: it goes from one to the other behind them.
+            let [top, low] = [s.ground.colors[0], s.ground.colors[1]];
+            let mut layers = vec![if theme.dark { top.mix(low, 0.4) } else { low }];
+            let all = drawn(&s, theme);
+            let ranges = all.iter().filter(|(id, _)| id == "far" || id == "near");
+            layers.extend(ranges.map(|(_, ink)| *ink));
             assert_eq!(layers.len(), 3, "{still}, theme {i}");
             for pair in layers.windows(2) {
                 let apart = paint::contrast(pair[0].0, pair[1].0);

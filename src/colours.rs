@@ -79,12 +79,23 @@ impl Colours {
         self.of_mode(0.9, 1.38, 0.0)
     }
 
-    /// What is far before the low sky of `s` and behind what is `near`: between them in the dark, whatever the theme; in the
-    /// light mode it stands out of white by `light` to 1.
+    /// What stands nearest before the sky of `s`: in the dark, darker than all of it by as much as what shines there leaves; in
+    /// the light mode it stands out of white by `light` to 1.
+    pub fn close(&self, s: &Scene, light: f64, turned: f64) -> Color {
+        let want = self.of_mode(0.0, light, turned);
+        if self.theme.dark {
+            near(s.ground.colors[0], want, 1.07)
+        } else {
+            want
+        }
+    }
+
+    /// What is far before the sky of `s` and behind what is `near`: between them in the dark, whatever the theme, and told
+    /// from the sky as high as it stands; in the light mode it stands out of white by `light` to 1.
     pub fn far(&self, s: &Scene, near: Color, light: f64, turned: f64) -> Color {
         if self.theme.dark {
             let sky = &s.ground.colors;
-            sky[sky.len() - 1].mix(near, 0.5)
+            sky[0].mix(sky[sky.len() - 1], 0.4).mix(near, 0.5)
         } else {
             self.of_mode(0.0, light, turned)
         }
@@ -105,17 +116,32 @@ impl Colours {
     pub fn light(&self, want: Color, ground: &Ground) -> Color {
         let first = ground.colors[0];
         let most = self.theme.faint(want, &ground.shades()).unwrap_or(first);
-        near(first, most, if self.theme.dark { 1.24 } else { paint::MAX_TEXTURE })
+        near(first, most, if self.theme.dark { 1.22 } else { paint::MAX_TEXTURE })
     }
 
-    /// A sun or a moon over `ground`: lighter than its light in the dark, and with room left for what is darker than the sky.
-    pub fn disc(&self, ground: &Ground, turned: f64) -> Color {
-        let want = self.of_mode(0.9, 1.17, turned);
+    /// What is lighter than the sky over `ground`: in the dark it stands out of the darkest of it by `dark` to 1 at the
+    /// most, which leaves room for what is lighter still and for what is darker than the sky; in the light mode it stands
+    /// out of white by `light` to 1.
+    pub fn bright(&self, ground: &Ground, dark: f64, light: f64, turned: f64) -> Color {
+        let want = self.of_mode(0.9, light, turned);
         if self.theme.dark {
-            near(ground.colors[0], want, 1.33)
+            near(ground.colors[0], want, dark)
         } else {
             want
         }
+    }
+
+    /// The top of a sky. In the dark all there is to draw goes between nearly black and as light as text reads on: it stands
+    /// out of the dark end by little, which is for what stands before it, and leaves the most for what shines.
+    pub fn top(&self, light: f64, turned: f64) -> Color {
+        if !self.theme.dark {
+            return self.of_mode(0.0, light, turned);
+        }
+        let end = self.tint(0.0, turned);
+        (0..=100)
+            .map(|part| self.tint(f64::from(part) / 100.0, turned))
+            .find(|c| paint::contrast(end.0, c.0) >= 1.12)
+            .unwrap_or(end)
     }
 
     /// The sky of a picture from `top` down to `low`, which are not far from each other: the contrast there may be is for
