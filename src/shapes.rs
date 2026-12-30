@@ -140,12 +140,6 @@ pub const SPARKLE: Outline = (
     "M12 0C12.6 8 16 11.4 24 12C16 12.6 12.6 16 12 24C11.4 16 8 12.6 0 12C8 11.4 11.4 8 12 0Z",
 );
 
-/// The ring of a planet, over it and round it, but not where it goes behind: 340 by 100 pixels at twice the size.
-pub const RING: Outline = (
-    [170, 50],
-    "M22 12C-4 22 -5 38 14 42C48 50 122 34 154 16C176 4 172 -2 144 3C166 2 164 8 146 16C112 32 56 42 28 38C10 35 8 26 22 12Z",
-);
-
 /// A bubble: its rim, and the light in it.
 pub const BUBBLE: Outline = (
     [28, 28],

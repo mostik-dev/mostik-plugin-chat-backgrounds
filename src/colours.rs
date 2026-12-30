@@ -79,10 +79,40 @@ impl Colours {
         self.of_mode(0.9, 1.38, 0.0)
     }
 
+    /// What is far before the low sky of `s` and behind what is `near`: between them in the dark, whatever the theme; in the
+    /// light mode it stands out of white by `light` to 1.
+    pub fn far(&self, s: &Scene, near: Color, light: f64, turned: f64) -> Color {
+        if self.theme.dark {
+            let sky = &s.ground.colors;
+            sky[sky.len() - 1].mix(near, 0.5)
+        } else {
+            self.of_mode(0.0, light, turned)
+        }
+    }
+
+    /// `c` with the light of a fire on it.
+    pub fn lit_by_fire(&self, c: Color) -> Color {
+        c.mix(self.ember, if self.theme.dark { 0.25 } else { 0.5 })
+    }
+
+    /// The light in the windows of a house.
+    pub fn window(&self) -> Color {
+        if self.theme.dark { self.gold } else { self.white }
+    }
+
     /// Light `want` over `ground` as strong as leaves room for the figures over it: they are to be faint on it and on all
-    /// of the ground at once, or Mostik leaves them out.
+    /// of the ground at once, or Mostik leaves them out. In the dark what shines is lighter still than its light.
     pub fn light(&self, want: Color, ground: &Ground) -> Color {
-        self.theme.faint(want, &ground.shades()).unwrap_or(ground.colors[0])
+        let first = ground.colors[0];
+        let most = self.theme.faint(want, &ground.shades()).unwrap_or(first);
+        near(first, most, if self.theme.dark { 1.24 } else { paint::MAX_TEXTURE })
+    }
+
+    /// The sky of a picture from `top` down to `low`, which are not far from each other: the contrast there may be is for
+    /// what is drawn over them.
+    pub fn over(&self, top: Color, low: Color) -> Scene {
+        let top = self.theme.nearest(top);
+        self.sky(&[top, near(top, low, 1.18)], 180)
     }
 
     /// Colours of a ground, as the theme takes them.
@@ -94,7 +124,15 @@ impl Colours {
     }
 }
 
-/// `c` with its hue turned by `degrees`, as light as it was: around the axis of the greys.
+/// The colour nearest to `want` that stands out of `from` by `most` to 1.
+fn near(from: Color, want: Color, most: f64) -> Color {
+    let steps = (0..=64).rev().map(|k| from.mix(want, f64::from(k) / 64.0));
+    let mut fits = steps.filter(|c| paint::contrast(from.0, c.0) <= most);
+    fits.next().unwrap_or(from)
+}
+
+/// `c` with its hue turned by `degrees` around the axis of the greys: the sum of its parts stays, how light it is to the
+/// eye does not.
 fn turn(c: Color, degrees: f64) -> Color {
     let (sin, cos) = degrees.to_radians().sin_cos();
     let along = (1.0 - cos) / 3.0;

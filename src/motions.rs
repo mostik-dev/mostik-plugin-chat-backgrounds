@@ -243,7 +243,7 @@ fn campfire(s: &mut Scene, c: &Colours, sparks: bool) {
     // What stands before the light has it on.
     for f in &mut s.figures {
         if matches!(&f.picture, Picture::Shape(id) if id.starts_with("near")) {
-            f.color = f.color.mix(c.ember, 0.25);
+            f.color = c.lit_by_fire(f.color);
         }
     }
     if !sparks {
@@ -355,11 +355,12 @@ fn bubbles(s: &mut Scene, c: &Colours) {
         };
         way(s, &format!("float-{i}"), scaled(-9.0), scaled(9.0));
     }
+    let rim = c.bubble();
     for k in 1..=BUBBLES {
         let p = speck(k);
         let i = usize::from(k % 3);
         let secs = (30.0 - 5.0 * i as f32) * (0.8 + 0.5 * p.slow);
-        let bubble = Figure::new(Picture::Shape("bubble".into()), c.bubble(), [100.0 * p.across, 100.0])
+        let bubble = Figure::new(Picture::Shape("bubble".into()), rim, [100.0 * p.across, 100.0])
             .goes(Move::new("rise", secs, p.gone))
             .goes(Move::new(&format!("float-{i}"), 2.6 + 1.8 * p.high, p.down).swings());
         s.figures.push(bubble);

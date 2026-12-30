@@ -1,6 +1,6 @@
 use mostik_plugin_api::guest;
 use mostik_plugin_api::look::paint::{self, Color};
-use mostik_plugin_api::scene::{Figure, Motion, Picture};
+use mostik_plugin_api::scene::{Figure, Frame, Picture};
 
 use super::*;
 
@@ -98,13 +98,22 @@ fn each_value_is_drawn() {
         for moving in ids(&MOVING).iter().filter(|id| *id != "auto") {
             let s = scene(&still, moving, NOON, theme, false);
             assert!(!seen.contains(&s), "{still}, {moving}");
-            // Something goes from one place to another, but where nothing is to move.
-            let goes = |m: &Motion| {
-                m.frames
-                    .windows(2)
-                    .any(|w| (w[0].x, w[0].y, w[0].right, w[0].down) != (w[1].x, w[1].y, w[1].right, w[1].down))
-            };
-            assert_eq!(s.motions.iter().any(goes), moving != "none", "{still}, {moving}");
+            let mut gone = 0;
+            for f in &s.figures {
+                let goes = f.moves.iter().filter_map(|m| s.motion_at(&m.motion)).any(|i| {
+                    let place = |f: &Frame| (f.x, f.y, f.right, f.down);
+                    s.motions[i].frames.windows(2).any(|w| place(&w[0]) != place(&w[1]))
+                });
+                // All that falls, blows and rises, not some of it.
+                let own = match &f.picture {
+                    Picture::Dot(_) => true,
+                    Picture::Shape(id) | Picture::Tile(id) => id == moving || id == "bubble",
+                    Picture::Glow(_) => false,
+                };
+                assert_eq!(goes, own, "{still}, {moving}: {:?}", f.picture);
+                gone += usize::from(goes);
+            }
+            assert_eq!(gone > 0, moving != "none", "{still}, {moving}");
             seen.push(s);
         }
     }
@@ -244,4 +253,107 @@ fn a_grey_theme_has_grey_skies() {
             }
         }
     }
+}
+
+/// How the first of the pictures with a sun or a moon are seen: the disc stands out of the light around it, and of the sky
+/// where a fire has taken that light's place.
+#[test]
+fn a_sun_is_seen_with_its_light_and_without() {
+    let mut bad: Vec<String> = Vec::new();
+    for (i, theme) in themes().iter().enumerate() {
+        for still in ["mountains", "dunes", "city"] {
+            for moving in ["none", "campfire"] {
+                let s = scene(still, moving, NOON, theme, false);
+                let mut under = s.ground.shades();
+                let lights: Vec<Color> = s
+                    .figures
+                    .iter()
+                    .filter(|f| matches!(f.picture, Picture::Glow(_)))
+                    .map(|f| f.color)
+                    .collect();
+                let mut last = None;
+                for c in &lights {
+                    if last != Some(*c) {
+                        last = Some(*c);
+                        let c = lit(*c, theme, &mut under).unwrap();
+                        under.push(c);
+                    }
+                }
+                let disc = s
+                    .figures
+                    .iter()
+                    .find(|f| f.picture == Picture::Shape("disc".into()))
+                    .unwrap();
+                let ink = theme.faint(disc.color, &under).unwrap();
+                let [top, low] = [s.ground.colors[0], s.ground.colors[1]];
+                let behind = if moving == "none" {
+                    lights[0]
+                } else {
+                    top.mix(low, f64::from(disc.at[1]) / 100.0)
+                };
+                let seen = paint::contrast(ink.0, behind.0);
+                if seen < 1.04 {
+                    bad.push(format!("{still}, {moving}, theme {i}: {seen:.3}"));
+                }
+            }
+        }
+    }
+    assert_eq!(bad, [""; 0]);
+}
+
+/// A horizon goes from one side of the chat to the other, however wide it is: where a piece ends another stands.
+#[test]
+fn a_horizon_has_no_gaps() {
+    for still in ["mountains", "forest", "dunes", "city"] {
+        let s = scene(still, "none", NOON, &themes()[0], false);
+        let piece =
+            |f: &&Figure| matches!(&f.picture, Picture::Shape(id) if id.starts_with("far") || id.starts_with("near"));
+        let at: Vec<f32> = s.figures.iter().filter(piece).map(|f| f.at[0]).collect();
+        assert_eq!(at.len(), 7, "{still}");
+        for wide in (320..=2600u16).step_by(20).map(f32::from) {
+            for x in (0..=wide as u16).step_by(10).map(f32::from) {
+                // A piece is 512 pixels wide and comes down to the edge at its sides.
+                let near = at.iter().any(|a| (a / 100.0 * wide - x).abs() < 230.0);
+                assert!(near, "{still}: {x} of {wide}");
+            }
+        }
+    }
+}
+
+/// What is far is told from the sky behind it, and what is near from both.
+#[test]
+fn a_horizon_has_depth_in_each_theme() {
+    let mut bad: Vec<String> = Vec::new();
+    for (i, theme) in themes().iter().enumerate() {
+        for still in ["mountains", "forest", "dunes", "city"] {
+            let s = scene(still, "none", NOON, theme, false);
+            let mut under = s.ground.shades();
+            for f in s.figures.iter().filter(|f| matches!(f.picture, Picture::Glow(_))) {
+                lit(f.color, theme, &mut under).unwrap();
+            }
+            let mut layers = vec![s.ground.colors[1]];
+            let mut known: Vec<(Color, Color)> = Vec::new();
+            for f in &s.figures {
+                let Picture::Shape(id) = &f.picture else { continue };
+                let ink = known.iter().find(|(of, _)| *of == f.color).map(|(_, ink)| *ink);
+                let ink = ink.unwrap_or_else(|| {
+                    let ink = theme.faint(f.color, &under).unwrap();
+                    under.push(ink);
+                    known.push((f.color, ink));
+                    ink
+                });
+                if (id.starts_with("far") || id.starts_with("near")) && layers.last() != Some(&ink) {
+                    layers.push(ink);
+                }
+            }
+            assert_eq!(layers.len(), 3, "{still}, theme {i}");
+            for pair in layers.windows(2) {
+                let apart = paint::contrast(pair[0].0, pair[1].0);
+                if apart < 1.05 {
+                    bad.push(format!("{still}, theme {i}: {apart:.3}"));
+                }
+            }
+        }
+    }
+    assert_eq!(bad, [""; 0]);
 }
