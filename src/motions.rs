@@ -191,7 +191,8 @@ fn fluff(s: &mut Scene, c: &Colours) {
         let p = speck(k);
         let size = 5.0 * (1.0 - 0.4 * p.slow);
         let tuft = Figure::new(Picture::Dot([size, size]), c.flake, [0.0, 100.0 * p.across])
-            .goes(Move::new("blow", 38.0 * (0.8 + 0.5 * p.slow), p.gone))
+            // The slowest still goes 6 pixels a second in the narrowest chat: a slower one would be drawn faint.
+            .goes(Move::new("blow", 38.0 * (0.75 + 0.35 * p.slow), p.gone))
             .goes(Move::new("bob", 4.0 + 3.0 * p.high, p.down).swings());
         s.figures.push(tuft);
     }
