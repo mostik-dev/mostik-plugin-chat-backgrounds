@@ -16,8 +16,8 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "mostik-plugin-api"
-version = "0.12.5"
-source = "git+https://github.com/mostik-dev/Mostik?branch=feat%2Fmessage-looks#c193218fdd772156c80528b738f9fd556f7214ff"
+version = "0.13.0"
+source = "git+https://github.com/mostik-dev/Mostik?branch=dev#4c2cb1cd4f19d40a3080d39c561c1cd42cb178ab"
 dependencies = [
  "serde",
  "serde_json",
